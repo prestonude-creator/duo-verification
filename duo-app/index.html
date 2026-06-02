@@ -254,6 +254,28 @@
         .pet:nth-child(2)::after { animation-delay: 1s; }
         .pet:nth-child(3)::after { animation-delay: 2s; }
 
+        /* The Flower Gallery */
+        .flower-gallery {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .flower-img {
+            width: 75px; 
+            height: 75px;
+            object-fit: cover;
+            border-radius: 12px;
+            border: 2px solid var(--primary-pink);
+            box-shadow: 0 4px 15px rgba(255, 183, 197, 0.3);
+            transition: transform 0.3s;
+        }
+        .flower-img:hover {
+            transform: scale(1.15) rotate(5deg);
+            z-index: 10;
+        }
+
         /* Animations */
         @keyframes fadeIn {
             from { opacity: 0; transform: translateY(10px); }
@@ -390,6 +412,12 @@
             </div>
             <h1 style="color: var(--primary-pink); font-size: 2rem;">Official! ❤️</h1>
             <p style="font-size: 1.2rem; line-height: 1.6;">Can't wait for our first official date, many more crumbl cookies to come</p>
+            
+            <div class="flower-gallery">
+                <img src="flower1.png" class="flower-img" alt="Flower">
+                <img src="flower2.png" class="flower-img" alt="Flower">
+                <img src="flower3.png" class="flower-img" alt="Flower">
+                </div>
         </div>
 
     </div>
