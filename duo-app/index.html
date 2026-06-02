@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Preston's One and Only Duo Verification</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #0d0b14; /* Deep purple-black night sky */
+            --card-bg: rgba(25, 20, 35, 0.65); /* Glassmorphism card */
+            --primary-pink: #ffb7c5; /* Soft pink */
+            --accent-red: #ff3344; /* Sleek vibrant red */
+            --text-light: #fff0f3;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-light);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Ambient Animated Night Sky Background */
+        .stars {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            background: radial-gradient(circle at 50% 50%, rgba(40, 20, 50, 0.3) 0%, rgba(0,0,0,0) 80%);
+            z-index: 1;
+        }
+
+        /* Top Bar Controls (Audio + Spotify Hint) */
+        .top-controls {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            z-index: 10;
+            background: rgba(25, 20, 35, 0.8);
+            padding: 8px 15px;
+            border-radius: 30px;
+            border: 1px solid rgba(255, 183, 197, 0.2);
+            backdrop-filter: blur(10px);
+        }
+
+        .spotify-hint {
+            font-size: 0.85rem;
+            color: var(--primary-pink);
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            animation: pulseHint 3s infinite ease-in-out;
+        }
+
+        .audio-widget {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .volume-icon {
+            cursor: pointer;
+            font-size: 1.1rem;
+            transition: transform 0.2s;
+        }
+
+        .volume-icon:hover {
+            transform: scale(1.1);
+        }
+
+        .volume-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 70px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 2px;
+            outline: none;
+            cursor: pointer;
+            transition: width 0.3s ease;
+        }
+
+        .volume-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--accent-red);
+            cursor: pointer;
+            box-shadow: 0 0 5px var(--accent-red);
+        }
+
+        /* Main Glass Container */
+        .container {
+            position: relative;
+            z-index: 2;
+            width: 90%;
+            max-width: 480px;
+            background: var(--card-bg);
+            border: 1px solid rgba(255, 183, 197, 0.25);
+            backdrop-filter: blur(15px);
+            border-radius: 24px;
+            padding: 40px 30px;
+            text-align: center;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5), 0 0 25px rgba(255, 183, 197, 0.05);
+            transition: all 0.5s ease;
+        }
+
+        .screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 25px;
+            animation: fadeIn 0.5s ease forward;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            color: var(--text-light);
+            font-weight: 600;
+            line-height: 1.4;
+        }
+
+        p {
+            color: rgba(255, 240, 243, 0.75);
+            font-size: 1rem;
+        }
+
+        /* Buttons & Inputs Layout */
+        .btn-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .btn {
+            background: var(--primary-pink);
+            color: #201015;
+            border: none;
+            padding: 14px 24px;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            width: 100%;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+
+        .btn:hover {
+            background: var(--accent-red);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(255, 51, 68, 0.4);
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 14px;
+            border-radius: 12px;
+            border: 2px solid rgba(255, 183, 197, 0.3);
+            background: rgba(0, 0, 0, 0.25);
+            color: white;
+            font-size: 1.1rem;
+            text-align: center;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .input-field:focus {
+            border-color: var(--primary-pink);
+            box-shadow: 0 0 10px rgba(255, 183, 197, 0.15);
+        }
+
+        /* Absolute positioning handles for evading buttons */
+        .evade-container {
+            position: relative;
+            width: 100%;
+            height: 120px;
+            margin-top: 15px;
+        }
+
+        #no-btn-1, #no-btn-2 {
+            position: absolute;
+            width: 120px;
+            left: calc(50% + 10px);
+            top: 30px;
+            background: transparent;
+            border: 2px solid var(--accent-red);
+            color: var(--accent-red);
+            transition: background 0.2s;
+        }
+
+        #yes-btn-1, #yes-btn-2 {
+            position: absolute;
+            width: 120px;
+            left: calc(50% - 130px);
+            top: 30px;
+        }
+
+        /* The Sleeping/Awake Pets Row */
+        .pets-container {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 5px;
+            position: relative;
+        }
+
+        .pet {
+            font-size: 2.5rem;
+            position: relative;
+            display: inline-block;
+        }
+
+        /* Little drifting Zzz bubbles for sleeping states */
+        .pet-sleep::after {
+            content: "Zzz";
+            position: absolute;
+            top: -10px;
+            right: -15px;
+            font-size: 0.75rem;
+            color: var(--primary-pink);
+            opacity: 0.7;
+            animation: floatZ 3s infinite linear;
+        }
+
+        .pet:nth-child(2)::after { animation-delay: 1s; }
+        .pet:nth-child(3)::after { animation-delay: 2s; }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulseHint {
+            0%, 100% { opacity: 0.8; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.03); text-shadow: 0 0 8px rgba(255,183,197,0.4); }
+        }
+
+        @keyframes floatZ {
+            0% { transform: translate(0, 0) scale(0.6); opacity: 0; }
+            50% { opacity: 0.8; }
+            100% { transform: translate(10px, -20px) scale(1); opacity: 0; }
+        }
+
+        /* Sunrise aesthetic override for Final Celebration Screen */
+        body.celebrate-mode {
+            background: linear-gradient(135deg, #1f1021 0%, #3a1c28 50%, #1f1021 100%);
+            transition: background 2s ease;
+        }
+        body.celebrate-mode .container {
+            border-color: var(--accent-red);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6), 0 0 35px rgba(255, 51, 68, 0.2);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="stars"></div>
+
+    <div class="top-controls">
+        <div class="spotify-hint">♫ 98% Match</div>
+        <div class="audio-widget">
+            <span class="volume-icon" id="vol-icon">🔊</span>
+            <input type="range" class="volume-slider" id="vol-slider" min="0" max="1" step="0.05" value="0.5">
+        </div>
+    </div>
+
+    <div class="container">
+        
+        <div class="screen active" id="screen-1">
+            <div class="pets-container">
+                <div class="pet pet-sleep">🐕</div>
+                <div class="pet pet-sleep">🐈‍⬛</div>
+                <div class="pet pet-sleep">🐈</div>
+            </div>
+            <h1>Preston's one and only duo verification</h1>
+            <p>Welcome! Click below to begin authentication.</p>
+            <div class="btn-container">
+                <button class="btn" onclick="startApp()">Start Verification</button>
+            </div>
+        </div>
+
+        <div class="screen" id="screen-2">
+            <div class="pets-container">
+                <div class="pet pet-sleep">🐕</div>
+                <div class="pet pet-sleep" id="ricky-cat">🐈‍⬛</div>
+                <div class="pet pet-sleep">🐈</div>
+            </div>
+            <h1>Question 1</h1>
+            <p>How many spokes are on Preston's wheels?</p>
+            <div class="btn-container">
+                <button class="btn" onclick="wrongAnswer(2)">3 Spokes</button>
+                <button class="btn" onclick="wrongAnswer(2)">4 Spokes</button>
+                <button class="btn" onclick="nextScreen(2)">5 Spokes</button>
+                <button class="btn" onclick="wrongAnswer(2)">6 Spokes</button>
+            </div>
+        </div>
+
+        <div class="screen" id="screen-3">
+            <div class="pets-container">
+                <div class="pet pet-sleep">🐕</div>
+                <div class="pet pet-sleep">🐈‍⬛</div>
+                <div class="pet pet-sleep">🐈</div>
+            </div>
+            <h1>Question 2</h1>
+            <p>What is our official compatibility percentage?</p>
+            <div class="btn-container">
+                <input type="text" id="compat-input" class="input-field" placeholder="Enter percentage...">
+                <button class="btn" onclick="checkCompatibility()">Verify Match</button>
+            </div>
+        </div>
+
+        <div class="screen" id="screen-4">
+            <div class="pets-container">
+                <div class="pet pet-sleep">🐕</div>
+                <div class="pet pet-sleep">🐈‍⬛</div>
+                <div class="pet pet-sleep">🐈</div>
+            </div>
+            <h1>Question 3</h1>
+            <p>What is my favorite nickname you call me?</p>
+            <div class="btn-container">
+                <button class="btn" onclick="nicknameFeedback('Baby')">1. Baby</button>
+                <button class="btn" onclick="nicknameFeedback('Coffee')">2. Coffee</button>
+                <button class="btn" onclick="nicknameFeedback('Wall-E')">3. Wall-E</button>
+            </div>
+        </div>
+
+        <div class="screen" id="screen-5">
+            <div class="pets-container">
+                <div class="pet pet-sleep">🐕</div>
+                <div class="pet pet-sleep">🐈‍⬛</div>
+                <div class="pet pet-sleep">🐈</div>
+            </div>
+            <h1>Final Security Question</h1>
+            <p>Are you the most beautiful girl in the world?</p>
+            <div class="evade-container">
+                <button class="btn" id="yes-btn-1" onclick="nextScreen(5)">Yes</button>
+                <button class="btn" id="no-btn-1" onmouseover="evade('no-btn-1')" onclick="evade('no-btn-1')">No</button>
+            </div>
+        </div>
+
+        <div class="screen" id="screen-6">
+            <div class="pets-container">
+                <div class="pet pet-sleep">🐕</div>
+                <div class="pet pet-sleep">🐈‍⬛</div>
+                <div class="pet pet-sleep">🐈</div>
+            </div>
+            <h1>Verification Complete.</h1>
+            <p>Now for the real question... <br><br><strong>Will you be my girlfriend?</strong></p>
+            <div class="evade-container">
+                <button class="btn" id="yes-btn-2" onclick="triggerCelebration()">Yes</button>
+                <button class="btn" id="no-btn-2" onmouseover="evade('no-btn-2')" onclick="evade('no-btn-2')">No</button>
+            </div>
+        </div>
+
+        <div class="screen" id="screen-7">
+            <div class="pets-container">
+                <div class="pet">✨🐕✨</div>
+                <div class="pet">✨🐈‍⬛✨</div>
+                <div class="pet">✨🐈✨</div>
+            </div>
+            <h1 style="color: var(--primary-pink); font-size: 2rem;">Official! ❤️</h1>
+            <p style="font-size: 1.2rem; line-height: 1.6;">Can't wait for our first official date, many more crumbl cookies to come</p>
+        </div>
+
+    </div>
+
+    <script>
+        // Audio Track Setup
+        const playlist = [
+            "brown_eyed_girl.mp3",
+            "man_i_need.mp3"
+        ];
+        let currentTrackIndex = 0;
+        const audio = new Audio();
+        audio.src = playlist[currentTrackIndex];
+        audio.volume = 0.5;
+
+        // Sync volume slider controls
+        const volSlider = document.getElementById('vol-slider');
+        const volIcon = document.getElementById('vol-icon');
+
+        volSlider.addEventListener('input', (e) => {
+            const val = e.target.value;
+            audio.volume = val;
+            if(val == 0) volIcon.innerText = "🔇";
+            else if(val < 0.4) volIcon.innerText = "🔈";
+            else volIcon.innerText = "🔊";
+        });
+
+        volIcon.addEventListener('click', () => {
+            if(audio.muted) {
+                audio.muted = false;
+                volIcon.innerText = audio.volume < 0.4 ? "🔈" : "🔊";
+            } else {
+                audio.muted = true;
+                volIcon.innerText = "🔇";
+            }
+        });
+
+        // Automatically change to song 2 when song 1 ends
+        audio.onended = function() {
+            if (currentTrackIndex < playlist.length - 1) {
+                currentTrackIndex++;
+                audio.src = playlist[currentTrackIndex];
+                audio.play().catch(err => console.log("Audio play blocked or delayed."));
+            }
+        };
+
+        // Screen Navigation Functions
+        function startApp() {
+            // Unlocks audio context on user gesture
+            audio.play().catch(err => console.log("Audio autoplay prevented. Playing safely now."));
+            nextScreen(1);
+        }
+
+        function nextScreen(currentNum) {
+            document.getElementById(`screen-${currentNum}`).classList.remove('active');
+            document.getElementById(`screen-${currentNum + 1}`).classList.add('active');
+        }
+
+        function wrongAnswer(currentNum) {
+            alert("Nice try! Guess again! 😉");
+        }
+
+        function checkCompatibility() {
+            const val = document.getElementById('compat-input').value.trim();
+            // Accepts both 98 and 98%
+            if(val === "98" || val === "98%") {
+                nextScreen(3);
+            } else {
+                alert("Recalculating... dynamic parameters mismatched. Try checking your surroundings for a hint! 🔍");
+            }
+        }
+
+        function nicknameFeedback(choice) {
+            if(choice === "Coffee") {
+                alert("You know it! That's my absolute favorite. Proceeding...☕❤️");
+            } else {
+                alert(`I love when you call me ${choice}, but Coffee is definitely my favorite! Let's keep going. 🥰`);
+            }
+            nextScreen(4);
+        }
+
+        // Evading "No" Button Teleportation Engine
+        function evade(id) {
+            const btn = document.getElementById(id);
+            const container = btn.parentElement;
+            const containerWidth = container.clientWidth;
+            const containerHeight = container.clientHeight;
+
+            // Generate safe bounds inside the button zone context
+            const newX = Math.floor(Math.random() * (containerWidth - 100));
+            const newY = Math.floor(Math.random() * (containerHeight - 40));
+
+            btn.style.left = `${newX}px`;
+            btn.style.top = `${newY}px`;
+        }
+
+        // Confetti Fireworks Trigger
+        function triggerCelebration() {
+            document.body.classList.add('celebrate-mode');
+            nextScreen(6);
+
+            // Infinite cyclic heart & celebration burst confetti loops
+            var duration = 15 * 1000;
+            var animationEnd = Date.now() + duration;
+            var defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 0 };
+
+            function randomInRange(min, max) {
+              return Math.random() * (max - min) + min;
+            }
+
+            var interval = setInterval(function() {
+              var timeLeft = animationEnd - Date.now();
+
+              if (timeLeft <= 0) {
+                return clearInterval(interval);
+              }
+
+              var particleCount = 50 * (timeLeft / duration);
+              // Confetti colors matching her favorites (pinks and reds)
+              confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 }, colors: ['#ffb7c5', '#ff3344', '#fff0f3'] }));
+              confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 }, colors: ['#ffb7c5', '#ff3344', '#fff0f3'] }));
+            }, 250);
+        }
+    </script>
+</body>
+</html>
